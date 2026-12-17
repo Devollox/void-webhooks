@@ -34,7 +34,7 @@ services:
       redis:
         condition: service_healthy
     expose:
-      - '8080'
+      - "8080"
     networks:
       - app
     dns:
@@ -50,8 +50,8 @@ services:
       - backend-webhook
       - frontend-webhook
     ports:
-      - '80:80'
-      - '443:443'
+      - "80:80"
+      - "443:443"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/webhooks.conf:/etc/nginx/conf.d/default.conf:ro
@@ -73,7 +73,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d void_webhook']
+      test: ["CMD-SHELL", "pg_isready -U postgres -d void_webhook"]
       interval: 20s
       timeout: 15s
       retries: 5
@@ -88,7 +88,7 @@ services:
     memswap_limit: 48m
     command: redis-server --maxmemory 8mb --maxmemory-policy allkeys-lru
     healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
+      test: ["CMD", "redis-cli", "ping"]
       interval: 20s
       timeout: 10s
       retries: 5
