@@ -1,64 +1,141 @@
 ---
-import "../styles/global.css"
+const navLinks = [
+	{ href: 'https://voidpresence.com/download', label: 'Download' },
+	{ href: 'https://voidpresence.com/docs', label: 'Docs' },
+	{ href: 'https://voidpresence.com/changelog', label: 'Changelog' },
+]
+
+const rightLinks = [
+	{ href: 'https://discord.gg/xHJrCNA8y5', label: 'Discord' },
+	{ href: 'https://github.com/Devollox/void-webhooks', label: 'GitHub' },
+]
 ---
 
-<header class="fixed top-0 inset-x-0 z-40 flex justify-center bg-black/65 backdrop-blur-md">
-  <div class="max-w-[1480px] w-full px-4  md:px-8 lg:px-[128px] py-[10px] flex items-center justify-between gap-[12px] sm:gap-[14px] lg:gap-[18px]">
-    <a
-      href={'https://voidpresence.com'}
-      class="flex items-center gap-[10px] no-underline h-[35px]"
-    >
-      <div class="w-8 h-8 rounded-lg bg-[#0a0a0ad9] border border-[#ffffff1f] flex items-center justify-center text-[11px] font-semibold tracking-[0.16em] text-[#f1f1f1]">
-        vP
-      </div>
-      <div class="flex flex-col">
-        <span class="flex text-[14px] font-semibold text-[#f1f1f1]  leading-normal">Void Presence</span>
-        <span class="text-[11px] text-[#a1a1aa] hidden lg:block leading-normal">Discord Rich Presence manager</span>
-      </div>
-    </a>
+<header
+	id='navbar'
+	class='fixed inset-x-0 top-0 z-50 h-16 border-b border-[#ffffff14] transition-[background] duration-100'
+>
+	<nav
+		aria-label='Main'
+		class='mx-auto flex h-full w-full items-center px-4 sm:px-6 lg:px-12 2xl:px-[77px]'
+		style='max-width:1436px'
+	>
+		<a
+			href='https://voidpresence.com'
+			aria-label='Void Presence home'
+			class='-ml-2 flex shrink-0 items-center rounded-lg px-2 transition-opacity duration-100 hover:opacity-60'
+		>
+			<img src='/logo.png' alt='Void Presence' class='h-[26px] w-auto' />
+		</a>
 
-    <nav class="flex items-center gap-[6px]">
-      <a
-        class="relative h-[43px] px-3 py-[12px] text-[14px] text-[#888888] no-underline rounded-[3px] bg-transparent transition-[color,background-color] duration-150 font-medium whitespace-nowrap cursor-pointer hover:text-white flex items-center gap-1 max-md:px-[8px]"
-        target="_blank"
-        href="https://discord.gg/9FEkxGPPmu"
-        rel="noreferrer"
-      >
-        Discord
-				<span class="w-[0px] rounded-full" />
-        <svg
-          aria-hidden="true"
-          class="absolute top-[7px] right-[4px] fill-[#888888]"
-          height="7"
-          viewBox="0 0 6 6"
-          width="7"
-        >
-          <path
-            d="M1.25215 5.54731L0.622742 4.9179L3.78169 1.75597H1.3834L1.38936 0.890915H5.27615V4.78069H4.40513L4.41109 2.38538L1.25215 5.54731Z"
-          />
-        </svg>
-      </a>
+		<ul class='ml-2 hidden items-center gap-0.5 md:flex list-none'>
+			{navLinks.map(({ href, label }) => (
+				<li>
+					<a
+						href={href}
+						class='flex h-8 items-center rounded-lg px-3 text-[13px] text-[#97979a] transition-colors duration-100 hover:bg-[rgba(255,255,255,0.08)] hover:text-[#efeff0]'
+					>
+						{label}
+					</a>
+				</li>
+			))}
+		</ul>
 
-      <a
-        class="relative px-3 py-[12px] text-[14px] text-[#888888] no-underline rounded-[3px] bg-transparent transition-[color,background-color] duration-150 font-medium whitespace-nowrap cursor-pointer hover:text-white flex items-center gap-1 max-md:px-[8px]"
-        target="_blank"
-        href="https://github.com/Devollox/void-presence"
-        rel="noreferrer"
-      >
-        GitHub
-				<span class="w-[0px] rounded-full" />
-        <svg
-          aria-hidden="true"
-          class="absolute top-[7px] right-[4px] fill-[#888888]"
-          height="7"
-          viewBox="0 0 6 6"
-          width="7"
-        >
-          <path
-            d="M1.25215 5.54731L0.622742 4.9179L3.78169 1.75597H1.3834L1.38936 0.890915H5.27615V4.78069H4.40513L4.41109 2.38538L1.25215 5.54731Z"
-          />
-        </svg>
-      </a>
-    </nav>
-  </div>
+		<div class='flex-1' />
+
+		<div class='hidden items-center gap-1 md:flex'>
+			{rightLinks.map(({ href, label }) => (
+				<a
+					href={href}
+					target='_blank'
+					rel='noreferrer'
+					class='flex h-8 items-center rounded-lg px-3 text-[13px] text-[#97979a] transition-colors duration-100 hover:bg-[rgba(255,255,255,0.08)] hover:text-[#efeff0]'
+				>
+					{label}
+				</a>
+			))}
+		</div>
+
+		<button
+			id='mobile-toggle'
+			type='button'
+			class='-mr-2 flex h-16 w-10 items-center justify-center outline-none md:hidden'
+			aria-expanded='false'
+			aria-label='Toggle menu'
+		>
+			<svg id='hamburger-icon' width='16' height='16' viewBox='0 0 16 16' fill='currentColor'>
+				<rect
+					id='bar-top'
+					x='1'
+					y='7.5'
+					width='14'
+					height='1'
+					rx='0.5'
+					style='transform-origin:center;transition:160ms cubic-bezier(0.25,0.46,0.45,0.94);transform:translateY(-3.5px)'
+				/>
+				<rect
+					id='bar-bot'
+					x='1'
+					y='7.5'
+					width='14'
+					height='1'
+					rx='0.5'
+					style='transform-origin:center;transition:160ms cubic-bezier(0.25,0.46,0.45,0.94);transform:translateY(3.5px)'
+				/>
+			</svg>
+		</button>
+	</nav>
 </header>
+
+<div
+	id='mobile-menu'
+	class='fixed inset-x-0 top-16 bottom-0 z-40 hidden flex-col bg-[#09090a]/95 px-6 pt-8 pb-8 backdrop-blur-xl md:hidden'
+	style='animation: navMenuIn 0.18s both'
+>
+	<nav>
+		<ul class='flex flex-col gap-4 list-none'>
+			{[...navLinks, ...rightLinks].map(({ href, label }) => (
+				<li>
+					<a
+						href={href}
+						class='text-[18px] font-medium text-[#efeff0] transition-colors duration-100 active:text-[#97979a]'
+					>
+						{label}
+					</a>
+				</li>
+			))}
+		</ul>
+	</nav>
+</div>
+
+<script>
+	const header = document.getElementById('navbar')!
+	const toggle = document.getElementById('mobile-toggle')!
+	const menu = document.getElementById('mobile-menu')!
+	const barTop = document.getElementById('bar-top')!
+	const barBot = document.getElementById('bar-bot')!
+	let open = false
+
+	toggle.addEventListener('click', () => {
+		open = !open
+		toggle.setAttribute('aria-expanded', String(open))
+		menu.style.display = open ? 'flex' : 'none'
+		barTop.style.transform = open ? 'rotate(45deg)' : 'translateY(-3.5px)'
+		barBot.style.transform = open ? 'rotate(-45deg)' : 'translateY(3.5px)'
+	})
+
+	const main = document.querySelector('main')
+	const onScroll = () => {
+		const top = Math.max(window.scrollY, main?.scrollTop ?? 0)
+		if (top > 10) {
+			header.style.background = 'rgba(9,9,10,0.8)'
+			header.style.backdropFilter = 'blur(20px)'
+		} else {
+			header.style.background = 'transparent'
+			header.style.backdropFilter = ''
+		}
+	}
+	window.addEventListener('scroll', onScroll, { passive: true })
+	main?.addEventListener('scroll', onScroll, { passive: true })
+	onScroll()
+</script>

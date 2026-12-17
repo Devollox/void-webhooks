@@ -1,10 +1,33 @@
 ---
-import Content from '../components/Content.astro'
+import ApiDocs from '../components/ApiDocs.astro'
+import Footer from '../components/Footer.astro'
 import Navbar from '../components/Navbar.astro'
 import Layout from '../layouts/Layout.astro'
 ---
 
 <Layout>
-  <Navbar />
-  <Content />
+	<Navbar />
+
+	<main
+		class='h-screen w-full overflow-y-auto'
+		style='scrollbar-width:thin;scrollbar-color:#2c2d30 transparent'
+	>
+		<div class='mx-auto w-full flex flex-col pt-28 sm:pt-48' style='max-width:1436px'>
+			<header class='flex flex-col gap-4 pb-8 px-5 sm:px-8'>
+				<h1 class='text-[32px] leading-[1.1] font-semibold tracking-[-0.015em] text-[#f7f8f8] sm:text-[40px]'>
+					Webhooks
+				</h1>
+				<p class='max-w-[620px] text-[15px] leading-relaxed text-[#97979a]'>
+					HTTP endpoints for Void Presence webhooks service. Subscribe GitHub repos to Discord
+					channels.
+				</p>
+			</header>
+
+			<div class='pb-24 px-5 sm:px-8 2xl:px-[77px]'>
+				<ApiDocs />
+			</div>
+		</div>
+
+		<Footer />
+	</main>
 </Layout>

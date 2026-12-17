@@ -1,147 +1,313 @@
 ---
-const endpoints = [
-  { id: 'health', method: 'GET', path: '/health', title: 'Health check', description: 'Returns service and database status.', auth: false },
-  { id: 'webhooks-github', method: 'POST', path: '/webhooks/github', title: 'GitHub webhook receiver', description: 'Receives push, release, pull_request and issues events from GitHub. Verifies HMAC-SHA256 signature.', auth: false },
-  { id: 'subscriptions-list', method: 'GET', path: '/subscriptions', title: 'List subscriptions', description: 'Returns all active subscriptions ordered by creation date.', auth: true },
-  { id: 'subscriptions-create', method: 'POST', path: '/subscriptions', title: 'Create subscription', description: 'Subscribe a GitHub repo to a Discord channel for selected event types.', auth: true },
-  { id: 'subscriptions-get', method: 'GET', path: '/subscriptions/:id', title: 'Get subscription', description: 'Returns a single subscription by ID.', auth: true },
-  { id: 'subscriptions-update', method: 'PATCH', path: '/subscriptions/:id', title: 'Update subscription', description: 'Update events, Discord webhook URL, branch filter or enabled state.', auth: true },
-  { id: 'subscriptions-disable', method: 'PATCH', path: '/subscriptions/:id/disable', title: 'Disable subscription', description: 'Disables a subscription without deleting it.', auth: true },
-  { id: 'subscriptions-delete', method: 'DELETE', path: '/subscriptions/:id', title: 'Delete subscription', description: 'Permanently removes a subscription.', auth: true },
+type Endpoint = {
+	id: string
+	method: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+	path: string
+	description: string
+	auth: boolean
+}
+
+const BASE_URL = 'https://voidpresence.com'
+
+const endpoints: Endpoint[] = [
+	{
+		id: 'health',
+		method: 'GET',
+		path: '/health',
+		description: 'Returns service and database status.',
+		auth: false,
+	},
+	{
+		id: 'webhooks-github',
+		method: 'POST',
+		path: '/webhooks/github',
+		description:
+			'Receives push, release, pull_request and issues events from GitHub. Verifies HMAC-SHA256 signature.',
+		auth: false,
+	},
+	{
+		id: 'subscriptions-list',
+		method: 'GET',
+		path: '/subscriptions',
+		description: 'Returns all active subscriptions ordered by creation date.',
+		auth: true,
+	},
+	{
+		id: 'subscriptions-create',
+		method: 'POST',
+		path: '/subscriptions',
+		description: 'Subscribe a GitHub repo to a Discord channel for selected event types.',
+		auth: true,
+	},
+	{
+		id: 'subscriptions-get',
+		method: 'GET',
+		path: '/subscriptions/:id',
+		description: 'Returns a single subscription by ID.',
+		auth: true,
+	},
+	{
+		id: 'subscriptions-update',
+		method: 'PATCH',
+		path: '/subscriptions/:id',
+		description: 'Update events, Discord webhook URL, branch filter or enabled state.',
+		auth: true,
+	},
+	{
+		id: 'subscriptions-disable',
+		method: 'PATCH',
+		path: '/subscriptions/:id/disable',
+		description: 'Disables a subscription without deleting it.',
+		auth: true,
+	},
+	{
+		id: 'subscriptions-delete',
+		method: 'DELETE',
+		path: '/subscriptions/:id',
+		description: 'Permanently removes a subscription.',
+		auth: true,
+	},
 ]
 
-const dotClass: Record<string, string> = {
-  GET: 'dot-stable', POST: 'dot-nightly', PATCH: 'dot-prerelease', DELETE: 'dot-broken',
+const methodStyles: Record<string, string> = {
+	GET: 'text-[#4caf78] border-[color-mix(in_srgb,#4caf78_20%,transparent)] bg-[color-mix(in_srgb,#4caf78_8%,transparent)]',
+	POST: 'text-[#3c83f6] border-[color-mix(in_srgb,#3c83f6_20%,transparent)] bg-[color-mix(in_srgb,#3c83f6_8%,transparent)]',
+	DELETE:
+		'text-[#ed6666] border-[color-mix(in_srgb,#ed6666_20%,transparent)] bg-[color-mix(in_srgb,#ed6666_8%,transparent)]',
+	PATCH:
+		'text-[#d5a24a] border-[color-mix(in_srgb,#d5a24a_20%,transparent)] bg-[color-mix(in_srgb,#d5a24a_8%,transparent)]',
 }
 ---
 
 <style>
-  .api-path { font-feature-settings: 'tnum' 1; }
-  .el-ver    { font-feature-settings: 'tnum' 1; letter-spacing: -0.02em; }
-  .dot       { box-shadow: 0 0 6px currentColor; }
-
-  .dot-stable     { background: #22c55e; }
-  .dot-nightly    { background: #a855f7; animation: pulse 1.5s infinite; }
-  .dot-prerelease { background: #eab308; animation: pulse 1.5s infinite; }
-  .dot-broken     { background: #ef4444; animation: pulse 1.5s infinite; }
-  .dot-eol        { background: #6b7280; }
-
-  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.4; } }
-
-  #api-search::placeholder { color: hsla(0,0%,100%,.3); }
+	#api-search::placeholder {
+		color: #4a4c52;
+	}
 </style>
 
-<section class="max-md:px-[var(--section-padding-mobile)] pb-16">
-  <div class="max-w-[1400px] mx-auto flex flex-col gap-5">
-    <form class="flex items-center gap-3 bg-[hsla(0,0%,12%,.9)] border border-[hsla(0,0%,100%,.06)] rounded-2xl px-4 py-3 h-[42px]" onsubmit="return false">
-      <svg class="w-4 h-4 text-[hsla(0,0%,100%,.4)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-      </svg>
-      <input
-        id="api-search"
-        type="text"
-        placeholder="Search by path, title or description..."
-        name="q"
-        class="flex-1 bg-transparent border-none outline-none text-[14px] text-[#f1f1f1]"
-      />
-      <button id="api-search-clear" type="button" style="display:none"
-        class="text-[hsla(0,0%,100%,.4)] hover:text-[#f1f1f1] hover:bg-[hsla(0,0%,100%,.08)] p-1 rounded cursor-pointer transition-colors border-none bg-transparent flex items-center justify-center">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M18 6 6 18M6 6l12 12"/>
-        </svg>
-      </button>
-    </form>
+<div class='flex flex-col gap-6'>
+	<div class='flex items-center gap-3'>
+		<form
+			class='relative flex h-9 flex-1 items-center gap-2 rounded-lg border border-[#212224] bg-[#121213] px-3 transition-colors focus-within:border-[#2c2d30]'
+			style='max-width:360px'
+			onsubmit='return false'
+		>
+			<svg
+				width='14'
+				height='14'
+				viewBox='0 0 24 24'
+				fill='none'
+				stroke='#4a4c52'
+				stroke-width='2'
+				class='shrink-0'
+			>
+				<circle cx='11' cy='11' r='8' />
+				<path d='m21 21-4.35-4.35' />
+			</svg>
+			<input
+				id='api-search'
+				class='flex-1 bg-transparent text-[13px] text-[#f7f8f8] outline-none'
+				type='text'
+				placeholder='Search by path or method…'
+			/>
+			<button
+				id='api-clear'
+				type='button'
+				style='display:none'
+				class='flex items-center text-[#4a4c52] transition-colors hover:text-[#97979a]'
+			>
+				<svg
+					width='14'
+					height='14'
+					viewBox='0 0 24 24'
+					fill='none'
+					stroke='currentColor'
+					stroke-width='2'
+					stroke-linecap='round'
+				>
+					<path d='m18 6-12 12M6 6l12 12' />
+				</svg>
+			</button>
+		</form>
+		<span id='api-count' class='text-[13px] text-[#6b6f76]'>
+			{endpoints.length} endpoints
+		</span>
+	</div>
 
-    <div class="bg-[hsla(0,0%,12%,.6)] rounded-2xl px-3 py-3 text-[14px] text-[#f1f1f1] h-[43px]">
-      <span id="api-count">{endpoints.length} endpoints found</span>
-    </div>
+	<div class='flex flex-col gap-2' id='api-list'>
+		{endpoints.map(ep => {
+			const fullUrl = `${BASE_URL}${ep.path}`
+			return (
+				<div
+					class='overflow-hidden rounded-lg border border-[#212224] bg-[#121213] transition-colors hover:border-[#2c2d30]'
+					data-path={ep.path.toLowerCase()}
+					data-method={ep.method.toLowerCase()}
+				>
+					<button
+						type='button'
+						class='api-toggle flex w-full items-center gap-3 px-4 py-3 text-left'
+						aria-expanded='false'
+					>
+						<span
+							class={`inline-flex h-5 shrink-0 items-center rounded border px-1.5 font-mono text-[10px] font-semibold tracking-wide ${methodStyles[ep.method]}`}
+						>
+							{ep.method}
+						</span>
 
-    <div class="relative block rounded-2xl overflow-hidden bg-[hsla(0,0%,10%,.9)] border border-[hsla(0,0%,100%,.06)]">
-      <div class="flex flex-col h-full p-5 gap-4">
+						<span class='min-w-0 flex-1 break-all font-mono text-[13px] text-[#f7f8f8]'>
+							{ep.path}
+						</span>
 
-        <div class="flex items-center justify-between">
-          <h3 class="text-[16px] font-semibold text-[#f1f1f1] m-0">API endpoints</h3>
-          <div class="flex bg-[hsla(0,0%,8%,.9)] border border-[hsla(0,0%,100%,.08)] rounded-full px-3 py-[3px]">
-            <span class="text-[12px] font-semibold text-[#e4e4e7]">v1</span>
-          </div>
-        </div>
+						<span
+							class={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${
+								ep.auth
+									? 'border-[color-mix(in_srgb,#d5a24a_25%,transparent)] bg-[color-mix(in_srgb,#d5a24a_8%,transparent)] text-[#d5a24a]'
+									: 'border-[color-mix(in_srgb,#4caf78_25%,transparent)] bg-[color-mix(in_srgb,#4caf78_8%,transparent)] text-[#4caf78]'
+							}`}
+						>
+							{ep.auth ? 'Auth' : 'Public'}
+						</span>
 
-        <ul class="list-none m-0 p-0 flex flex-col gap-[10px]" id="api-list">
-          {endpoints.map((ep) => (
-            <li
-              class="rounded-xl overflow-hidden border border-[#ffffff10] transition-all duration-150 hover:-translate-y-px hover:border-[#ffffff20]"
-              data-path={ep.path.toLowerCase()}
-              data-title={ep.title.toLowerCase()}
-              data-desc={ep.description.toLowerCase()}
-              data-method={ep.method.toLowerCase()}
-            >
-              <div class="flex flex-col gap-2 px-3 pt-3 pb-[6px] text-inherit no-underline">
-                <div class="flex items-start justify-between gap-[10px]">
-                  <div class="flex-1 min-w-0">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <span class="api-path text-[13px] font-semibold text-[#f1f1f1]">{ep.path}</span>
-                      <span class="text-[10px] font-bold uppercase tracking-[0.1em] px-[6px] py-[3px] rounded-md text-[#f1f1f1] bg-[hsla(0,0%,100%,.1)] border border-[hsla(0,0%,100%,.1)]">
-                        {ep.method}
-                      </span>
-                    </div>
-                  </div>
-                  <span class="text-[11px] text-[hsla(0,0%,100%,.6)] whitespace-nowrap font-medium shrink-0">
-                    {ep.auth ? 'Auth required' : 'Public'}
-                  </span>
-                </div>
-                <div class="flex items-center gap-3 flex-wrap pt-1 border-t border-[hsla(0,0%,100%,.05)]">
-                  <div class="flex items-center gap-[6px]">
-                    <div class="flex items-center">
-                      <span class={`dot w-[6px] h-[6px] rounded-full shrink-0 ${dotClass[ep.method] ?? 'dot-eol'}`} />
-                    </div>
-                    <span class="el-ver text-[10px] font-semibold text-[hsla(0,0%,100%,.85)]">{ep.title}</span>
-                  </div>
-                  <span class="text-[11px] text-[hsla(0,0%,100%,.65)] font-medium">{ep.description}</span>
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
+						<svg
+							class='api-chevron shrink-0 text-[#4a4c52] transition-transform'
+							width='13'
+							height='13'
+							viewBox='0 0 24 24'
+							fill='none'
+							stroke='currentColor'
+							stroke-width='2'
+							stroke-linecap='round'
+							stroke-linejoin='round'
+						>
+							<path d='m6 9 6 6 6-6' />
+						</svg>
+					</button>
 
-        <div id="api-empty" style="display:none" class="py-8 text-center text-[13px] text-[hsla(0,0%,100%,.3)]">
-          No endpoints match your search
-        </div>
+					<div class='api-detail hidden flex-col gap-2.5 border-t border-[#212224] bg-[#09090a] px-4 py-3'>
+						<div class='flex flex-wrap items-center justify-between gap-2'>
+							<p class='break-all font-mono text-[12px] text-[#97979a]'>{fullUrl}</p>
+							<button
+								type='button'
+								data-copy-url={fullUrl}
+								class='api-copy-btn inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#212224] bg-[#18181a] px-2.5 py-1 font-mono text-[11px] text-[#6b6f76] transition-colors hover:border-[#2c2d30] hover:text-[#97979a]'
+							>
+								<svg
+									class='icon-copy'
+									width='12'
+									height='12'
+									viewBox='0 0 24 24'
+									fill='none'
+									stroke='currentColor'
+									stroke-width='2'
+									stroke-linecap='round'
+									stroke-linejoin='round'
+								>
+									<rect width='14' height='14' x='8' y='8' rx='2' ry='2' />
+									<path d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2' />
+								</svg>
+								<svg
+									class='icon-check hidden'
+									width='12'
+									height='12'
+									viewBox='0 0 24 24'
+									fill='none'
+									stroke='currentColor'
+									stroke-width='2'
+									stroke-linecap='round'
+									stroke-linejoin='round'
+								>
+									<path d='M20 6 9 17l-5-5' />
+								</svg>
+								<span class='copy-label'>Copy URL</span>
+							</button>
+						</div>
+						<p class='text-[12px] text-[#6b6f76]'>{ep.description}</p>
+					</div>
+				</div>
+			)
+		})}
+	</div>
 
-        <p class="border-t border-[#ffffff0f] pt-[6px] text-[#a1a1aa] m-0 text-[13px]">
-          All endpoints respond with JSON. Endpoints marked Auth required need an <code class="text-[#e4e4e7] bg-[hsla(0,0%,100%,.06)] px-1 py-px rounded text-[12px]">x-api-key</code> header.
-        </p>
+	<div id='api-empty' style='display:none' class='py-8 text-center text-[13px] text-[#4a4c52]'>
+		No endpoints match your search.
+	</div>
 
-      </div>
-    </div>
-
-  </div>
-</section>
+	<p class='text-[13px] text-[#4a4c52]'>
+		All endpoints respond with JSON. Endpoints marked <span class='text-[#d5a24a]'>Auth</span>{' '}
+		require an
+		<code class='rounded bg-[#1f2023] px-1 py-0.5 font-mono text-[11px] text-[#97979a]'>
+			x-api-key
+		</code>{' '}
+		header.
+	</p>
+</div>
 
 <script>
-  const input = document.getElementById('api-search') as HTMLInputElement
-  const clearBtn = document.getElementById('api-search-clear') as HTMLButtonElement
-  const countEl = document.getElementById('api-count') as HTMLElement
-  const items = document.querySelectorAll<HTMLElement>('#api-list li')
-  const emptyEl = document.getElementById('api-empty') as HTMLElement
-  const total = items.length
+	const input = document.getElementById('api-search') as HTMLInputElement
+	const clearBtn = document.getElementById('api-clear') as HTMLButtonElement
+	const countEl = document.getElementById('api-count') as HTMLElement
+	const emptyEl = document.getElementById('api-empty') as HTMLElement
+	const items = document.querySelectorAll<HTMLElement>('#api-list > div')
+	const total = items.length
 
-  function filter(q: string) {
-    const term = q.toLowerCase().trim()
-    let visible = 0
-    items.forEach(item => {
-      const match = !term ||
-        item.dataset.path?.includes(term) ||
-        item.dataset.title?.includes(term) ||
-        item.dataset.desc?.includes(term) ||
-        item.dataset.method?.includes(term)
-      item.style.display = match ? '' : 'none'
-      if (match) visible++
-    })
-    countEl.textContent = term ? `${visible} endpoints found (of ${total})` : `${total} endpoints found`
-    emptyEl.style.display = visible > 0 ? 'none' : 'block'
-    clearBtn.style.display = term ? 'flex' : 'none'
-  }
+	function filterList(q: string) {
+		const term = q.toLowerCase().trim()
+		let visible = 0
+		items.forEach(item => {
+			const match =
+				!term || item.dataset.path?.includes(term) || item.dataset.method?.includes(term)
+			item.style.display = match ? '' : 'none'
+			if (match) visible++
+		})
+		countEl.textContent = term ? `${visible} of ${total} endpoints` : `${total} endpoints`
+		emptyEl.style.display = visible === 0 ? 'block' : 'none'
+		clearBtn.style.display = term ? 'flex' : 'none'
+	}
 
-  input.addEventListener('input', () => filter(input.value))
-  clearBtn.addEventListener('click', () => { input.value = ''; filter(''); input.focus() })
+	input.addEventListener('input', () => filterList(input.value))
+	clearBtn.addEventListener('click', () => {
+		input.value = ''
+		filterList('')
+		input.focus()
+	})
+
+	document.querySelectorAll<HTMLButtonElement>('.api-toggle').forEach(btn => {
+		btn.addEventListener('click', () => {
+			const expanded = btn.getAttribute('aria-expanded') === 'true'
+			btn.setAttribute('aria-expanded', String(!expanded))
+			const detail = btn.nextElementSibling as HTMLElement
+			detail.classList.toggle('hidden', expanded)
+			detail.classList.toggle('flex', !expanded)
+			const chevron = btn.querySelector('.api-chevron') as SVGElement
+			chevron.style.transform = expanded ? '' : 'rotate(180deg)'
+		})
+	})
+
+	document.querySelectorAll<HTMLButtonElement>('.api-copy-btn').forEach(btn => {
+		let timeoutId: ReturnType<typeof setTimeout>
+
+		btn.addEventListener('click', async e => {
+			e.stopPropagation()
+			const url = btn.dataset.copyUrl
+			if (!url) return
+
+			try {
+				await navigator.clipboard.writeText(url)
+				const copyIcon = btn.querySelector('.icon-copy')
+				const checkIcon = btn.querySelector('.icon-check')
+				const label = btn.querySelector('.copy-label')
+
+				copyIcon?.classList.add('hidden')
+				checkIcon?.classList.remove('hidden')
+				if (label) label.textContent = 'Copied'
+
+				clearTimeout(timeoutId)
+				timeoutId = setTimeout(() => {
+					copyIcon?.classList.remove('hidden')
+					checkIcon?.classList.add('hidden')
+					if (label) label.textContent = 'Copy URL'
+				}, 2000)
+			} catch {}
+		})
+	})
 </script>
