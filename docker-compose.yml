@@ -66,6 +66,7 @@ services:
     restart: unless-stopped
     mem_limit: 96m
     memswap_limit: 256m
+    command: postgres -c shared_buffers=24MB -c work_mem=2MB -c maintenance_work_mem=16MB -c max_connections=15
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
