@@ -9,6 +9,32 @@ const rightLinks = [
 	{ href: 'https://discord.gg/xHJrCNA8y5', label: 'Discord' },
 	{ href: 'https://github.com/Devollox/void-webhooks', label: 'GitHub' },
 ]
+
+const configItems = [
+	{
+		href: 'https://voidpresence.com/presence',
+		label: 'Presence',
+		description: 'Community Rich Presence profiles',
+		icon: '<path d="M18 21a6 6 0 0 0-12 0"/><circle cx="12" cy="11" r="4"/><rect width="18" height="18" x="3" y="3" rx="2"/>',
+	},
+	{
+		href: 'https://voidpresence.com/statuses',
+		label: 'Statuses',
+		description: 'Custom Discord status presets',
+		icon: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+	},
+	{
+		href: 'https://voidpresence.com/plugins',
+		label: 'Plugins',
+		description: 'Extend Void in one click',
+		icon: '<rect width="7" height="7" x="14" y="3" rx="1"/><path d="M10 21V8a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H3"/>',
+	},
+]
+
+const linkCls =
+	'flex h-8 items-center rounded-lg px-3 text-[13px] text-[var(--text-secondary)] transition-colors duration-100 hover:bg-[rgba(255,255,255,0.08)] hover:text-[#efeff0]'
+
+const signInUrl = 'https://voidpresence.com/signin'
 ---
 
 <header
@@ -17,43 +43,122 @@ const rightLinks = [
 >
 	<nav
 		aria-label='Main'
-		class='mx-auto flex h-full w-full items-center px-4 sm:px-6 lg:px-12 2xl:px-[77px]'
-		style='max-width:1436px'
+		class='mx-auto flex h-full w-full max-w-[1436px] items-center px-4 sm:px-6 lg:px-12 2xl:px-[77px]'
 	>
 		<a
 			href='https://voidpresence.com'
-			aria-label='Void Presence home'
+			aria-label='Navigate to home'
 			class='-ml-2 flex shrink-0 items-center rounded-lg px-2 transition-opacity duration-100 hover:opacity-60'
 		>
 			<img src='/logo.png' alt='Void Presence' class='h-[26px] w-auto' />
 		</a>
 
-		<ul class='ml-2 hidden items-center gap-0.5 md:flex list-none'>
+		<ul class='ml-2 hidden items-center gap-0.5 md:flex'>
 			{navLinks.map(({ href, label }) => (
 				<li>
-					<a
-						href={href}
-						class='flex h-8 items-center rounded-lg px-3 text-[13px] text-[#97979a] transition-colors duration-100 hover:bg-[rgba(255,255,255,0.08)] hover:text-[#efeff0]'
-					>
+					<a href={href} class={linkCls}>
 						{label}
 					</a>
 				</li>
 			))}
+			<li>
+				<div id='configs-wrap' class='relative'>
+					<button
+						id='configs-btn'
+						type='button'
+						aria-haspopup='true'
+						aria-expanded='false'
+						data-open='false'
+						class='flex h-8 items-center rounded-lg px-3 text-[13px] text-[var(--text-secondary)] transition-colors duration-100 hover:bg-[rgba(255,255,255,0.08)] hover:text-[#efeff0] data-[open=true]:bg-[rgba(255,255,255,0.1)] data-[open=true]:text-[#efeff0] data-[open=true]:ring-1 data-[open=true]:ring-white/10'
+					>
+						Configs
+					</button>
+
+					<div
+						id='configs-panel'
+						data-open='false'
+						class='pointer-events-none absolute top-full left-1/2 z-50 mt-2 w-[300px] -translate-x-1/2 -translate-y-1 scale-[0.98] overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--bg)] p-1.5 opacity-0 shadow-[0_8px_32px_rgba(0,0,0,0.55)] [backdrop-filter:blur(32px)] transition duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] data-[open=true]:pointer-events-auto data-[open=true]:translate-y-0 data-[open=true]:scale-100 data-[open=true]:opacity-100'
+						style='transform-origin:top center'
+					>
+						<div class='flex flex-col'>
+							{configItems.map(({ href, label, description, icon }) => (
+								<a
+									href={href}
+									class='group flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors duration-100 hover:bg-[rgba(255,255,255,0.05)]'
+								>
+									<div class='mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-white/[0.04] text-[var(--text-tertiary)] transition-colors group-hover:bg-white/[0.09] group-hover:text-[#efeff0]'>
+										<svg
+											width='14'
+											height='14'
+											viewBox='0 0 24 24'
+											fill='none'
+											stroke='currentColor'
+											stroke-width='1.7'
+											stroke-linecap='round'
+											stroke-linejoin='round'
+											set:html={icon}
+										/>
+									</div>
+
+									<div class='min-w-0 flex-1'>
+										<div class='text-[13px] leading-none font-medium tracking-[-0.01em] text-[#efeff0] group-hover:text-white'>
+											{label}
+										</div>
+										<div class='mt-1 text-[12px] leading-snug text-[var(--text-tertiary)] group-hover:text-[var(--text-secondary)]'>
+											{description}
+										</div>
+									</div>
+								</a>
+							))}
+						</div>
+
+						<div class='mt-1 border-t border-[var(--border-secondary)] pt-1'>
+							<a
+								href='https://voidpresence.com/docs/profiles'
+								class='flex items-center gap-2 rounded-lg px-3 py-2.5 text-[12px] text-[var(--text-secondary)] transition-colors hover:bg-white/[0.04] hover:text-[#efeff0]'
+							>
+								<span class='flex-1 leading-snug'>How to create & share your configs</span>
+								<span class='flex items-center gap-1 font-medium text-[var(--text-tertiary)]'>
+									Read more
+									<svg
+										width='12'
+										height='12'
+										viewBox='0 0 24 24'
+										fill='none'
+										stroke='currentColor'
+										stroke-width='2'
+										stroke-linecap='round'
+										stroke-linejoin='round'
+										class='opacity-50'
+									>
+										<path d='M5 12h14'></path>
+										<path d='m12 5 7 7-7 7'></path>
+									</svg>
+								</span>
+							</a>
+						</div>
+					</div>
+				</div>
+			</li>
 		</ul>
 
-		<div class='flex-1' />
+		<div class='flex-1'></div>
 
 		<div class='hidden items-center gap-1 md:flex'>
 			{rightLinks.map(({ href, label }) => (
-				<a
-					href={href}
-					target='_blank'
-					rel='noreferrer'
-					class='flex h-8 items-center rounded-lg px-3 text-[13px] text-[#97979a] transition-colors duration-100 hover:bg-[rgba(255,255,255,0.08)] hover:text-[#efeff0]'
-				>
+				<a href={href} target='_blank' rel='noreferrer' class={linkCls}>
 					{label}
 				</a>
 			))}
+
+			<div class='mx-1 h-4 w-px bg-[rgba(255,255,255,0.08)]'></div>
+
+			<a
+				href={signInUrl}
+				class='flex h-8 max-w-[120px] items-center rounded-lg bg-[var(--text-primary)] px-3 text-[13px] font-medium text-[var(--bg)] transition-opacity duration-100 hover:opacity-90'
+			>
+				<span class='truncate'>Sign In</span>
+			</a>
 		</div>
 
 		<button
@@ -63,7 +168,7 @@ const rightLinks = [
 			aria-expanded='false'
 			aria-label='Toggle menu'
 		>
-			<svg id='hamburger-icon' width='16' height='16' viewBox='0 0 16 16' fill='currentColor'>
+			<svg width='16' height='16' viewBox='0 0 16 16' fill='currentColor'>
 				<rect
 					id='bar-top'
 					x='1'
@@ -72,7 +177,7 @@ const rightLinks = [
 					height='1'
 					rx='0.5'
 					style='transform-origin:center;transition:160ms cubic-bezier(0.25,0.46,0.45,0.94);transform:translateY(-3.5px)'
-				/>
+				></rect>
 				<rect
 					id='bar-bot'
 					x='1'
@@ -81,7 +186,7 @@ const rightLinks = [
 					height='1'
 					rx='0.5'
 					style='transform-origin:center;transition:160ms cubic-bezier(0.25,0.46,0.45,0.94);transform:translateY(3.5px)'
-				/>
+				></rect>
 			</svg>
 		</button>
 	</nav>
@@ -89,16 +194,16 @@ const rightLinks = [
 
 <div
 	id='mobile-menu'
-	class='fixed inset-x-0 top-16 bottom-0 z-40 hidden flex-col bg-[#09090a]/95 px-6 pt-8 pb-8 backdrop-blur-xl md:hidden'
+	class='fixed inset-x-0 top-16 bottom-0 z-40 hidden flex-col overflow-hidden bg-[rgba(9,9,10,0.95)] px-6 pt-8 pb-8 [backdrop-filter:blur(20px)] md:hidden'
 	style='animation: navMenuIn 0.18s both'
 >
 	<nav>
-		<ul class='flex flex-col gap-4 list-none'>
+		<ul class='flex flex-col gap-4'>
 			{[...navLinks, ...rightLinks].map(({ href, label }) => (
 				<li>
 					<a
 						href={href}
-						class='text-[18px] font-medium text-[#efeff0] transition-colors duration-100 active:text-[#97979a]'
+						class='mobile-link text-[18px] font-medium text-[#efeff0] transition-colors duration-100 active:text-[var(--text-secondary)]'
 					>
 						{label}
 					</a>
@@ -106,6 +211,15 @@ const rightLinks = [
 			))}
 		</ul>
 	</nav>
+
+	<div class='mt-auto flex flex-col gap-2 border-t border-[rgba(255,255,255,0.08)] pt-6'>
+		<a
+			href={signInUrl}
+			class='mobile-link flex h-10 w-full items-center justify-center rounded-lg bg-[var(--text-primary)] text-[14px] font-medium text-[var(--bg)]'
+		>
+			Sign In
+		</a>
+	</div>
 </div>
 
 <script>
@@ -114,27 +228,64 @@ const rightLinks = [
 	const menu = document.getElementById('mobile-menu')!
 	const barTop = document.getElementById('bar-top')!
 	const barBot = document.getElementById('bar-bot')!
-	let open = false
+	const configsWrap = document.getElementById('configs-wrap')!
+	const configsBtn = document.getElementById('configs-btn')!
+	const configsPanel = document.getElementById('configs-panel')!
+	const main = document.querySelector('main')
 
-	toggle.addEventListener('click', () => {
-		open = !open
+	let open = false
+	let scrolled = false
+	let closeTimer: ReturnType<typeof setTimeout> | null = null
+
+	const renderHeader = () => {
+		const filled = scrolled || open
+
+		header.style.background = filled ? 'rgba(9,9,10,0.8)' : 'transparent'
+		header.style.backdropFilter = filled ? 'blur(20px)' : ''
+	}
+
+	const setMenu = (value: boolean) => {
+		open = value
 		toggle.setAttribute('aria-expanded', String(open))
 		menu.style.display = open ? 'flex' : 'none'
 		barTop.style.transform = open ? 'rotate(45deg)' : 'translateY(-3.5px)'
 		barBot.style.transform = open ? 'rotate(-45deg)' : 'translateY(3.5px)'
+		renderHeader()
+	}
+
+	const setConfigs = (value: boolean) => {
+		configsBtn.dataset.open = String(value)
+		configsPanel.dataset.open = String(value)
+		configsBtn.setAttribute('aria-expanded', String(value))
+	}
+
+	toggle.addEventListener('click', () => setMenu(!open))
+
+	document.querySelectorAll('.mobile-link').forEach(link => {
+		link.addEventListener('click', () => setMenu(false))
 	})
 
-	const main = document.querySelector('main')
+	window.addEventListener('resize', () => {
+		if (window.innerWidth >= 768 && open) setMenu(false)
+	})
+
+	configsWrap.addEventListener('mouseenter', () => {
+		if (closeTimer) clearTimeout(closeTimer)
+
+		setConfigs(true)
+	})
+
+	configsWrap.addEventListener('mouseleave', () => {
+		closeTimer = setTimeout(() => setConfigs(false), 80)
+	})
+
 	const onScroll = () => {
 		const top = Math.max(window.scrollY, main?.scrollTop ?? 0)
-		if (top > 10) {
-			header.style.background = 'rgba(9,9,10,0.8)'
-			header.style.backdropFilter = 'blur(20px)'
-		} else {
-			header.style.background = 'transparent'
-			header.style.backdropFilter = ''
-		}
+
+		scrolled = top > 10
+		renderHeader()
 	}
+
 	window.addEventListener('scroll', onScroll, { passive: true })
 	main?.addEventListener('scroll', onScroll, { passive: true })
 	onScroll()
