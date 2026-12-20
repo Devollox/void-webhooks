@@ -12,7 +12,7 @@ import Layout from '../layouts/Layout.astro'
 		class='h-screen w-full overflow-y-auto'
 		style='scrollbar-width:thin;scrollbar-color:#2c2d30 transparent'
 	>
-		<div class='mx-auto w-full flex flex-col pt-28 sm:pt-48' style='max-width:1436px'>
+		<div class='mx-auto w-full flex flex-col pt-28 sm:pt-48 mx-auto flex min-h-[calc(100vh-var(--header-height,0px))] w-full max-w-[1436px] flex-col pt-28 sm:pt-48'>
 			<header class='flex flex-col gap-4 pb-8 px-5 sm:px-8'>
 				<h1 class='text-[32px] leading-[1.1] font-semibold tracking-[-0.015em] text-[#f7f8f8] sm:text-[40px]'>
 					Webhooks
@@ -23,7 +23,7 @@ import Layout from '../layouts/Layout.astro'
 				</p>
 			</header>
 
-			<div class='pb-24 px-5 sm:px-8 2xl:px-[77px]'>
+			<div class='pb-24 px-5 sm:px-8'>
 				<ApiDocs />
 			</div>
 		</div>

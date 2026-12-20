@@ -21,6 +21,8 @@
 		--speed-fast: 0.1s;
 		--font-sans: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 		--font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+		--header-height: 63px;
 	}
 
 	*,
