@@ -35,12 +35,20 @@ const linkCls =
 	'flex h-8 items-center rounded-lg px-3 text-[13px] text-[var(--text-secondary)] transition-colors duration-100 hover:bg-[rgba(255,255,255,0.08)] hover:text-[#efeff0]'
 
 const signInUrl = 'https://voidpresence.com/signin'
+const profileUrl = 'https://voidpresence.com/profile'
+
+const sessionUrl =
+	import.meta.env.PUBLIC_SESSION_URL ??
+	(import.meta.env.DEV
+		? 'http://localhost:3000/api/auth/session'
+		: 'https://api.voidpresence.com/auth/session')
 ---
 
 <header
 	id='navbar'
 	class='fixed inset-x-0 top-0 z-50 h-16 border-b border-[#ffffff14] transition-[background] duration-100'
 >
+	<span id='session-endpoint' data-url={sessionUrl} hidden></span>
 	<nav
 		aria-label='Main'
 		class='mx-auto flex h-full w-full max-w-[1436px] items-center px-4 sm:px-6 lg:px-12 2xl:px-[77px]'
@@ -154,10 +162,13 @@ const signInUrl = 'https://voidpresence.com/signin'
 			<div class='mx-1 h-4 w-px bg-[rgba(255,255,255,0.08)]'></div>
 
 			<a
+				id='auth-link'
 				href={signInUrl}
 				class='flex h-8 max-w-[120px] items-center rounded-lg bg-[var(--text-primary)] px-3 text-[13px] font-medium text-[var(--bg)] transition-opacity duration-100 hover:opacity-90'
 			>
-				<span class='truncate'>Sign In</span>
+				<span id='auth-label' class='truncate'>
+					Sign In
+				</span>
 			</a>
 		</div>
 
@@ -214,6 +225,7 @@ const signInUrl = 'https://voidpresence.com/signin'
 
 	<div class='mt-auto flex flex-col gap-2 border-t border-[rgba(255,255,255,0.08)] pt-6'>
 		<a
+			id='auth-link-mobile'
 			href={signInUrl}
 			class='mobile-link flex h-10 w-full items-center justify-center rounded-lg bg-[var(--text-primary)] text-[14px] font-medium text-[var(--bg)]'
 		>
@@ -284,6 +296,36 @@ const signInUrl = 'https://voidpresence.com/signin'
 
 		scrolled = top > 10
 		renderHeader()
+	}
+
+	const applySession = (
+		session: { user?: { name?: string | null; email?: string | null } } | null
+	) => {
+		const user = session?.user
+
+		if (!user) return
+
+		const label = user.name || user.email || 'Profile'
+		const profileUrl = 'https://voidpresence.com/profile'
+
+		if (authLink) authLink.href = profileUrl
+		if (authLabel) authLabel.textContent = label
+		if (authLinkMobile) {
+			authLinkMobile.href = profileUrl
+			authLinkMobile.textContent = label
+		}
+	}
+
+	const sessionEndpoint = document.getElementById('session-endpoint')?.dataset.url
+	const authLink = document.getElementById('auth-link') as HTMLAnchorElement | null
+	const authLabel = document.getElementById('auth-label') as HTMLSpanElement | null
+	const authLinkMobile = document.getElementById('auth-link-mobile') as HTMLAnchorElement | null
+
+	if (sessionEndpoint) {
+		fetch(sessionEndpoint, { credentials: 'include' })
+			.then(res => (res.ok ? res.json() : null))
+			.then(session => applySession(session))
+			.catch(() => {})
 	}
 
 	window.addEventListener('scroll', onScroll, { passive: true })
