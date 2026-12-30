@@ -132,13 +132,15 @@ export class DiscordService {
       release: `New release in **${owner}/${repo}**`,
       pull_request: `Pull request activity in **${owner}/${repo}**`,
       issues: `Issue activity in **${owner}/${repo}**`,
-      changelog: `New changelog entry in **${owner}/${repo}**`,
     };
 
     const p = payload as Record<string, unknown>;
 
+    let title: string | undefined = `[${owner}/${repo}] ${event}`;
     let description =
-      descriptions[event] ?? `Event \`${event}\` in **${owner}/${repo}**`;
+      event === 'changelog'
+        ? ''
+        : (descriptions[event] ?? `Event \`${event}\` in **${owner}/${repo}**`);
 
     if (event === 'push') {
       const commits = p.commits as
@@ -165,6 +167,7 @@ export class DiscordService {
     let changelogImageUrl: string | undefined;
 
     if (event === 'changelog') {
+      title = undefined;
       const commits = p.commits as
         Array<{ added: string[]; modified: string[] }> | undefined;
       const ref = (p.after as string) || 'main';
@@ -195,7 +198,8 @@ export class DiscordService {
           .filter(Boolean)
           .join(' • ');
 
-        description += `\n\n**[${entryTitle}](https://voidpresence.com/changelog)**`;
+        if (i > 0) description += '\n\n';
+        description += `**[${entryTitle}](https://voidpresence.com/changelog)**`;
         if (info) description += `\n${info}`;
         if (meta.description) description += `\n_${meta.description}_`;
         if (body) description += `\n\n${body.slice(0, 1500)}`;
@@ -210,15 +214,19 @@ export class DiscordService {
         }
       }
 
-      description = description.slice(0, 4000);
+      description = description.trim().slice(0, 4000);
     }
 
     return {
-      title: `[${owner}/${repo}] ${event}`,
+      ...(title && { title }),
       description,
       color: colors[event] ?? 0x99aab5,
-      url:
-        event === 'changelog' ? 'https://voidpresence.com/changelog' : repoUrl,
+      ...(title && {
+        url:
+          event === 'changelog'
+            ? 'https://voidpresence.com/changelog'
+            : repoUrl,
+      }),
       timestamp: new Date().toISOString(),
       footer: { text: 'Void Webhooks' },
       ...(changelogImageUrl && { image: { url: changelogImageUrl } }),
