@@ -11,14 +11,17 @@ export class DiscordService {
     this.username = this.configService.get('DISCORD_USERNAME', 'Void Webhooks');
   }
 
-  async sendEmbed(webhookUrl: string, embed: DiscordEmbed): Promise<boolean> {
+  async sendEmbed(
+    webhookUrl: string,
+    embed: DiscordEmbed | DiscordEmbed[],
+  ): Promise<boolean> {
     try {
       const res = await fetch(webhookUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           username: this.username,
-          embeds: [embed],
+          embeds: Array.isArray(embed) ? embed : [embed],
         }),
       });
 
@@ -37,19 +40,91 @@ export class DiscordService {
     }
   }
 
-  buildEmbed(
+  private async fetchText(url: string): Promise<string | null> {
+    try {
+      const headers: Record<string, string> = {};
+      const token = this.configService.get<string>('GITHUB_TOKEN');
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(url, { headers });
+      return res.ok ? await res.text() : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private async urlExists(url: string): Promise<boolean> {
+    try {
+      const res = await fetch(url, { method: 'HEAD' });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  private parseMdx(raw: string): {
+    meta: Record<string, string>;
+    body: string;
+    imagePath?: string;
+  } {
+    const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\s*/);
+    const meta: Record<string, string> = {};
+    if (m) {
+      for (const line of m[1].split(/\r?\n/)) {
+        const i = line.indexOf(':');
+        if (i > 0) {
+          meta[line.slice(0, i).trim()] = line
+            .slice(i + 1)
+            .trim()
+            .replace(/^['"]|['"]$/g, '');
+        }
+      }
+    }
+
+    let body = raw
+      .slice(m ? m[0].length : 0)
+      .replace(/^import .*$/gm, '')
+      .trim();
+
+    const img = body.match(/!\[[^\]]*\]\(([^)\s]+)\)/);
+    const imagePath = img?.[1];
+    if (img) body = body.replace(img[0], '').trim();
+
+    return { meta, body, imagePath };
+  }
+
+  private async resolveImage(
+    owner: string,
+    repo: string,
+    ref: string,
+    imagePath: string,
+  ): Promise<string | undefined> {
+    if (/^https?:\/\//.test(imagePath)) return imagePath;
+
+    const path = imagePath.startsWith('/') ? imagePath : `/${imagePath}`;
+    const candidates = [
+      `https://voidpresence.com${path}`,
+      `https://raw.githubusercontent.com/${owner}/${repo}/${ref}/public${path}`,
+    ];
+
+    for (const url of candidates) {
+      if (await this.urlExists(url)) return url;
+    }
+    return undefined;
+  }
+
+  async buildEmbed(
     event: string,
     owner: string,
     repo: string,
     payload: unknown,
-  ): DiscordEmbed {
+  ): Promise<DiscordEmbed> {
     const repoUrl = `https://github.com/${owner}/${repo}`;
     const colors: Record<string, number> = {
       push: 0x5865f2,
       release: 0x57f287,
       pull_request: 0xfee75c,
       issues: 0xed4245,
-      changelog: 0xeb459e,
+      changelog: 0x9d4edd,
     };
 
     const descriptions: Record<string, string> = {
@@ -92,25 +167,50 @@ export class DiscordService {
     if (event === 'changelog') {
       const commits = p.commits as
         Array<{ added: string[]; modified: string[] }> | undefined;
+      const ref = (p.after as string) || 'main';
 
-      const changelogFiles =
-        commits
-          ?.flatMap((c) => [...c.added, ...c.modified])
-          .filter(
-            (f) => f.startsWith('src/content/changelog/') && f.endsWith('.mdx'),
-          ) ?? [];
+      const files = [
+        ...new Set(
+          commits
+            ?.flatMap((c) => [...c.added, ...c.modified])
+            .filter(
+              (f) =>
+                f.startsWith('src/content/changelog/') && f.endsWith('.mdx'),
+            ) ?? [],
+        ),
+      ];
 
-      if (changelogFiles.length) {
-        const slugs = changelogFiles.map((f) =>
-          f.replace('src/content/changelog/', '').replace('.mdx', ''),
+      for (const [i, file] of files.entries()) {
+        const slug = file
+          .replace('src/content/changelog/', '')
+          .replace('.mdx', '');
+
+        const raw = await this.fetchText(
+          `https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${file}`,
         );
-        const links = slugs
-          .map((s) => `• [${s}](https://voidpresence.com/changelog)`)
-          .join('\n');
-        description += `\n\n${links}`;
-        const firstSlug = slugs[0].replace(/-/g, '.');
-        changelogImageUrl = `https://voidpresence.com/images/changelog/${firstSlug}.webp`;
+        const { meta, body, imagePath } = this.parseMdx(raw ?? '');
+
+        const entryTitle = meta.title || slug;
+        const info = [meta.version && `v${meta.version}`, meta.date]
+          .filter(Boolean)
+          .join(' • ');
+
+        description += `\n\n**[${entryTitle}](https://voidpresence.com/changelog)**`;
+        if (info) description += `\n${info}`;
+        if (meta.description) description += `\n_${meta.description}_`;
+        if (body) description += `\n\n${body.slice(0, 1500)}`;
+
+        if (i === 0 && imagePath) {
+          changelogImageUrl = await this.resolveImage(
+            owner,
+            repo,
+            ref,
+            imagePath,
+          );
+        }
       }
+
+      description = description.slice(0, 4000);
     }
 
     return {

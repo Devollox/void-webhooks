@@ -1,6 +1,6 @@
 export type DiscordEmbed = {
-  title: string;
-  description: string;
+  title?: string;
+  description?: string;
   color: number;
   url?: string;
   timestamp?: string;

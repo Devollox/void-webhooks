@@ -1,10 +1,10 @@
-import { Logger } from '@nestjs/common';
 import { Process, Processor } from '@nestjs/bull';
+import { Logger } from '@nestjs/common';
 import { Job } from 'bull';
 import { RedisService } from '../../database/redis.service';
 import { DiscordService } from './discord.service';
-import { DISCORD_QUEUE } from './webhooks.service';
 import { DiscordNotificationPayload } from './types/discord-notification';
+import { DISCORD_QUEUE } from './webhooks.service';
 
 const DEDUP_TTL = 60 * 60;
 
@@ -20,17 +20,18 @@ export class WebhooksConsumer {
   @Process()
   async handleNotification(job: Job<DiscordNotificationPayload>) {
     const payload = job.data;
+    const dedupKey = payload.deliveryId ? `dedup:${payload.deliveryId}` : null;
 
-    if (payload.deliveryId) {
-      const exists = await this.redis.get(`dedup:${payload.deliveryId}`);
+    if (dedupKey) {
+      const exists = await this.redis.get(dedupKey);
       if (exists) {
         this.logger.debug(`Duplicate delivery ${payload.deliveryId}, skipping`);
         return;
       }
-      await this.redis.set(`dedup:${payload.deliveryId}`, '1', 'EX', DEDUP_TTL);
+      await this.redis.set(dedupKey, '1', 'EX', DEDUP_TTL);
     }
 
-    const embed = this.discord.buildEmbed(
+    const embeds = await this.discord.buildEmbed(
       payload.event,
       payload.owner,
       payload.repo,
@@ -39,10 +40,11 @@ export class WebhooksConsumer {
 
     const success = await this.discord.sendEmbed(
       payload.discordWebhookUrl,
-      embed,
+      embeds,
     );
 
     if (!success) {
+      if (dedupKey) await this.redis.del(dedupKey);
       throw new Error(
         `Failed to send Discord notification for ${payload.owner}/${payload.repo}`,
       );
