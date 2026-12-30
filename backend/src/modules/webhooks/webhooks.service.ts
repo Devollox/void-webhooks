@@ -1,13 +1,13 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bull';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Queue } from 'bull';
 import { verifyGithubSignature } from '../../common/utils/verify-signature';
-import { ConfigService } from '@nestjs/config';
-import { GithubRequest } from './types/github-request.type';
-import { SubscriptionService } from '../subscription/subscription.service';
 import { GithubEventTypeSchema } from '../subscription/dto/create-subscription.schema';
+import { SubscriptionService } from '../subscription/subscription.service';
 import { githubPayloadSchema } from './dto/github-payload-schema';
 import { DiscordNotificationPayload } from './types/discord-notification';
+import { GithubRequest } from './types/github-request.type';
 
 export const DISCORD_QUEUE = 'discord_notifications';
 
@@ -36,6 +36,12 @@ export class WebhooksService {
 
     const parsed = githubPayloadSchema.safeParse(req.body);
     if (!parsed.success) return;
+
+    if (
+      parsedEventType.data === 'release' &&
+      parsed.data.action !== 'published'
+    )
+      return;
 
     const { name, owner } = parsed.data.repository;
     const deliveryId = req.headers['x-github-delivery'] as string | undefined;
