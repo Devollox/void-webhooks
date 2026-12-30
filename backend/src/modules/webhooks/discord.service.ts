@@ -199,7 +199,7 @@ export class DiscordService {
           .join(' • ');
 
         if (i > 0) description += '\n\n';
-        description += `**[${entryTitle}](https://voidpresence.com/changelog)**`;
+        description += `# [${entryTitle}](https://voidpresence.com/changelog)**`;
         if (info) description += `\n${info}`;
         if (meta.description) description += `\n_${meta.description}_`;
         if (body) description += `\n\n${body.slice(0, 1500)}`;
