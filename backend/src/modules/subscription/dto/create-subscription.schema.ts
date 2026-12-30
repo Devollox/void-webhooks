@@ -6,6 +6,7 @@ export const GithubEventTypeSchema = z.enum([
   'release',
   'pull_request',
   'issues',
+  'changelog',
 ]);
 
 export const CreateSubscriptionSchema = z.object({

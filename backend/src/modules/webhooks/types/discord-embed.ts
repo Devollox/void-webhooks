@@ -5,4 +5,5 @@ export type DiscordEmbed = {
   url?: string;
   timestamp?: string;
   footer?: { text: string };
+  image?: { url: string };
 };

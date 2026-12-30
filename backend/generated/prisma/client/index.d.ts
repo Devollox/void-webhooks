@@ -27,7 +27,8 @@ export namespace $Enums {
   push: 'push',
   release: 'release',
   pull_request: 'pull_request',
-  issues: 'issues'
+  issues: 'issues',
+  changelog: 'changelog'
 };
 
 export type GithubEventType = (typeof GithubEventType)[keyof typeof GithubEventType]

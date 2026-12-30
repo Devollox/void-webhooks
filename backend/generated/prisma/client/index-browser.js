@@ -151,7 +151,8 @@ exports.GithubEventType = exports.$Enums.GithubEventType = {
   push: 'push',
   release: 'release',
   pull_request: 'pull_request',
-  issues: 'issues'
+  issues: 'issues',
+  changelog: 'changelog'
 };
 
 exports.Prisma.ModelName = {

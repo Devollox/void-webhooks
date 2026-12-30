@@ -123,7 +123,8 @@ exports.GithubEventType = exports.$Enums.GithubEventType = {
   push: 'push',
   release: 'release',
   pull_request: 'pull_request',
-  issues: 'issues'
+  issues: 'issues',
+  changelog: 'changelog'
 };
 
 exports.Prisma.ModelName = {
@@ -179,8 +180,8 @@ const config = {
       }
     }
   },
-  "inlineSchema": "generator client {\n  provider        = \"prisma-client-js\"\n  output          = \"../generated/prisma/client\"\n  previewFeatures = [\"driverAdapters\"]\n  engineType      = \"library\"\n}\n\ndatasource db {\n  provider = \"postgresql\"\n  url      = env(\"DATABASE_URL\")\n}\n\nenum GithubEventType {\n  push\n  release\n  pull_request\n  issues\n}\n\nmodel Subscription {\n  id                String            @id @default(cuid())\n  githubOwner       String\n  githubRepo        String\n  events            GithubEventType[]\n  discordWebhookUrl String\n  enabled           Boolean           @default(true)\n  branchFilter      String?\n  createdAt         DateTime          @default(now())\n  updatedAt         DateTime          @updatedAt\n\n  @@unique([githubOwner, githubRepo, discordWebhookUrl])\n  @@index([githubOwner, githubRepo])\n  @@index([enabled])\n}\n",
-  "inlineSchemaHash": "5f0ba6656bb83e980ca808dbbdcf10d4d7c6b10b3b17ca93c328bc435c478104",
+  "inlineSchema": "generator client {\n  provider        = \"prisma-client-js\"\n  output          = \"../generated/prisma/client\"\n  previewFeatures = [\"driverAdapters\"]\n  engineType      = \"library\"\n}\n\ndatasource db {\n  provider = \"postgresql\"\n  url      = env(\"DATABASE_URL\")\n}\n\nenum GithubEventType {\n  push\n  release\n  pull_request\n  issues\n  changelog\n}\n\nmodel Subscription {\n  id                String            @id @default(cuid())\n  githubOwner       String\n  githubRepo        String\n  events            GithubEventType[]\n  discordWebhookUrl String\n  enabled           Boolean           @default(true)\n  branchFilter      String?\n  createdAt         DateTime          @default(now())\n  updatedAt         DateTime          @updatedAt\n\n  @@unique([githubOwner, githubRepo, discordWebhookUrl])\n  @@index([githubOwner, githubRepo])\n  @@index([enabled])\n}\n",
+  "inlineSchemaHash": "4ac68bf14aa22389802c1860cf0e10eaa3f1281bf34f28bee79962d31726a386",
   "copyEngine": true
 }
 config.dirname = '/'

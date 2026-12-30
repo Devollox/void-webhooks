@@ -46,10 +46,23 @@ export class WebhooksService {
     const { name, owner } = parsed.data.repository;
     const deliveryId = req.headers['x-github-delivery'] as string | undefined;
 
+    const isChangelogPush =
+      parsedEventType.data === 'push' &&
+      parsed.data.commits?.some((commit) =>
+        [...commit.added, ...commit.modified].some(
+          (file) =>
+            file.startsWith('src/content/changelog/') && file.endsWith('.mdx'),
+        ),
+      );
+
+    const effectiveEvent = isChangelogPush
+      ? ('changelog' as const)
+      : parsedEventType.data;
+
     const subscriptions = await this.subscriptionService.findMatching({
       owner: owner.login,
       repo: name,
-      event: parsedEventType.data,
+      event: effectiveEvent,
     });
 
     for (const subscription of subscriptions) {
@@ -57,7 +70,7 @@ export class WebhooksService {
         discordWebhookUrl: subscription.discordWebhookUrl,
         owner: owner.login,
         repo: name,
-        event: parsedEventType.data,
+        event: effectiveEvent,
         payload: req.body,
         deliveryId,
       };

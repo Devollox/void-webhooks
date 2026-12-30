@@ -49,6 +49,7 @@ export class DiscordService {
       release: 0x57f287,
       pull_request: 0xfee75c,
       issues: 0xed4245,
+      changelog: 0xeb459e,
     };
 
     const descriptions: Record<string, string> = {
@@ -56,6 +57,7 @@ export class DiscordService {
       release: `New release in **${owner}/${repo}**`,
       pull_request: `Pull request activity in **${owner}/${repo}**`,
       issues: `Issue activity in **${owner}/${repo}**`,
+      changelog: `New changelog entry in **${owner}/${repo}**`,
     };
 
     const p = payload as Record<string, unknown>;
@@ -85,13 +87,41 @@ export class DiscordService {
         description += `\n${release.body.slice(0, 300)}`;
     }
 
+    let changelogImageUrl: string | undefined;
+
+    if (event === 'changelog') {
+      const commits = p.commits as
+        Array<{ added: string[]; modified: string[] }> | undefined;
+
+      const changelogFiles =
+        commits
+          ?.flatMap((c) => [...c.added, ...c.modified])
+          .filter(
+            (f) => f.startsWith('src/content/changelog/') && f.endsWith('.mdx'),
+          ) ?? [];
+
+      if (changelogFiles.length) {
+        const slugs = changelogFiles.map((f) =>
+          f.replace('src/content/changelog/', '').replace('.mdx', ''),
+        );
+        const links = slugs
+          .map((s) => `• [${s}](https://voidpresence.com/changelog)`)
+          .join('\n');
+        description += `\n\n${links}`;
+        const firstSlug = slugs[0].replace(/-/g, '.');
+        changelogImageUrl = `https://voidpresence.com/images/changelog/${firstSlug}.webp`;
+      }
+    }
+
     return {
       title: `[${owner}/${repo}] ${event}`,
       description,
       color: colors[event] ?? 0x99aab5,
-      url: repoUrl,
+      url:
+        event === 'changelog' ? 'https://voidpresence.com/changelog' : repoUrl,
       timestamp: new Date().toISOString(),
       footer: { text: 'Void Webhooks' },
+      ...(changelogImageUrl && { image: { url: changelogImageUrl } }),
     };
   }
 }
